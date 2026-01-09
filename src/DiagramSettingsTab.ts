@@ -99,5 +99,35 @@ export default class DiagramSettingsTab extends PluginSettingTab {
             this.plugin.settings.cssSnippets = value.split("\n")
             await this.plugin.saveSettings();
         }));
+
+    // Folder to save new diagram
+    new Setting(containerEl)
+      .setName("Folder to save new diagram")
+      .setDesc("Create diagram folder next to note (if not exists).")
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.plugin.settings.saveLocation.useRelativePath)
+          .onChange(async (value) => {
+            this.plugin.settings.saveLocation.useRelativePath = value;
+            await this.plugin.saveSettings();
+            this.display();
+          });
+      });
+
+    // Media Folder (shown when useRelativePath is true)
+    if (this.plugin.settings.saveLocation.useRelativePath) {
+      new Setting(containerEl)
+        .setName("Media Folder")
+        .setDesc("Folder name for storing diagrams next to notes")
+        .addText((text) => {
+          text
+            .setPlaceholder("Zdiagrams")
+            .setValue(this.plugin.settings.saveLocation.mediaFolder)
+            .onChange(async (value) => {
+              this.plugin.settings.saveLocation.mediaFolder = value || "Zdiagrams";
+              await this.plugin.saveSettings();
+            });
+        });
+    }
   }
 }

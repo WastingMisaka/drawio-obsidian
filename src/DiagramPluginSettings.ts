@@ -16,6 +16,10 @@ export interface DiagramPluginSettings {
     sketch: optionalBoolean;
   };
   cssSnippets: string[];
+  saveLocation: {
+    useRelativePath: boolean;
+    mediaFolder: string;
+  };
 }
 
 export const DEFAULT_SETTINGS: DiagramPluginSettings = {
@@ -28,4 +32,8 @@ export const DEFAULT_SETTINGS: DiagramPluginSettings = {
     sketch: true,
   },
   cssSnippets: [],
+  saveLocation: {
+    useRelativePath: false,
+    mediaFolder: "Zdiagrams",
+  },
 };

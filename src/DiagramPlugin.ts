@@ -179,7 +179,7 @@ export default class DiagramPlugin extends Plugin {
         .setTitle("Insert new diagram")
         .setIcon("create-new-diagram")
         .onClick(async () => {
-          const file = await this.createNewDiagramFile(view.file.parent);
+          const file = await this.createNewDiagramFile(undefined, view.file);
           editor.replaceSelection(`![[${file.path}]]`);
           const leaf = this.app.workspace.getLeaf(true);
           await leaf.setViewState({
@@ -266,10 +266,50 @@ export default class DiagramPlugin extends Plugin {
     return filePath;
   }
 
-  private async createNewDiagramFile(folder?: TFolder) {
+  private async createFolderIfNotExists(folderPath: string): Promise<TFolder> {
+    const folder = this.app.vault.getAbstractFileByPath(folderPath);
+    if (folder instanceof TFolder) {
+      return folder;
+    }
+    const parts = folderPath.split("/");
+    let currentPath = "";
+
+    for (let i = 0; i < parts.length; i++) {
+      currentPath = currentPath ? `${currentPath}/${parts[i]}` : parts[i];
+      const existing = this.app.vault.getAbstractFileByPath(currentPath);
+      if (!(existing instanceof TFolder)) {
+        await this.app.vault.createFolder(currentPath);
+      }
+    }
+
+    return this.app.vault.getAbstractFileByPath(folderPath) as TFolder;
+  }
+
+  private async getTargetFolderForDiagram(noteFile?: TFile): Promise<TFolder> {
+    // Check if relative path setting is enabled and we have a note file
+    if (this.settings.saveLocation.useRelativePath && noteFile) {
+      const mediaFolder = this.settings.saveLocation.mediaFolder || "Zdiagrams";
+      const noteParentPath = noteFile.parent.path;
+      const targetPath = `${noteParentPath}/${mediaFolder}/${noteFile.basename}`;
+
+      // Create the folder structure if it doesn't exist
+      try {
+        const targetFolder = await this.createFolderIfNotExists(targetPath);
+        return targetFolder;
+      } catch (error) {
+        // Fallback to default behavior if folder creation fails
+        console.warn("Failed to create relative folder, falling back to default:", error);
+      }
+    }
+
+    // Default behavior: use the provided folder or root
+    return this.app.fileManager.getNewFileParent("");
+  }
+
+  private async createNewDiagramFile(folder?: TFolder, noteFile?: TFile) {
     const targetFolder = folder
       ? folder
-      : this.app.fileManager.getNewFileParent("");
+      : await this.getTargetFolderForDiagram(noteFile);
     const newFilePath = await this.getNewDiagramFilePath(
       targetFolder,
       "Untitled Diagram",
